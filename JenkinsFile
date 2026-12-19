@@ -1,0 +1,87 @@
+pipeline {
+	options {
+		buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '10'))
+		disableConcurrentBuilds()
+		disableResume()
+		copyArtifactPermission('/Lumos Installer (Pipeline)/*');
+	}
+	agent {
+		node{
+			label 'Win10'
+		}
+	}
+	environment {
+		//  Define the VisualStudio tools
+		MSBuild = tool 'MSBuild VS Current'
+		VSTestConsole = tool 'VSTest VS Current'
+		
+		//  Define the additional tools
+		OpenCover = tool 'OpenCover_current'
+		ReportGenerator = tool 'ReportGenerator_current'
+	}
+	triggers {
+		//  Trigger, when Lumos build was successful
+		upstream ( 
+		   threshold: hudson.model.Result.SUCCESS, 
+		   upstreamProjects: "/Lumos (Pipeline)/" + env.BRANCH_NAME.replaceAll("/", "%2F") 
+		)
+	}
+	stages{
+		stage('Copy Artefacts of other Jobs'){
+			steps {
+				//  Fetch all needed artifacts
+				script{
+					try {
+						println('Copy GUI artefacts from Job \"Lumos (Pipeline)/' + env.BRANCH_NAME.replaceAll("/", "%2F") + '\"')
+						copyArtifacts(projectName: 'Lumos (Pipeline)/' + env.BRANCH_NAME.replaceAll("/", "%2F"), flatten: true, filter: 'LumosGUI/*', target: 'dep');
+					} catch (hudson.AbortException e) {
+						println('Job \"Lumos (Pipeline)/' + env.BRANCH_NAME.replaceAll("/", "%2F") + '\" does not exist. Copy from default Job')
+						copyArtifacts(projectName: 'Lumos (Pipeline)/master', flatten: true, filter: 'LumosGUI/*', target: 'dep');
+					}
+				}
+			}
+		}
+		stage('Build Debug Configuration'){
+			steps {
+				//  First update all nuget packages in the branch
+				bat 'nuget restore GamepadPlugin.sln'
+				
+				//  Then add the current build number in the version number and build the branch
+				changeAsmVer versionPattern: '$BUILD_NUMBER', regexPattern: '(Assembly(.*)Version\\("(.+)\\.(.+)\\.(.+)\\.(.+)")', replacementPattern: 'Assembly\$2Version("\$3.\$4.\$5.%s"'
+				bat "\"${MSBuild}\" GamepadPlugin.sln /p:Configuration=Debug /t:Clean;Rebuild /p:Platform=\"Any CPU\";PreBuildEvent=;PostBuildEvent= "
+			}
+		}
+		stage('Build Release Configuration'){
+			steps {
+				script {
+					//  Build the release configuration of the project
+					bat "\"${MSBuild}\" GamepadPlugin.sln /p:Configuration=Release /t:Clean;Rebuild /p:Platform=\"Any CPU\";PreBuildEvent=;PostBuildEvent= "
+				}
+			}
+		}
+		stage('Archive Artifacts'){
+			steps {
+				bat "xcopy \"$WORKSPACE\\GamepadPlugin\\bin\\Release\\net481\\GamepadPlugin.dll\" \"$WORKSPACE\\output\\\" /F /R /Y /I"
+				bat "xcopy \"$WORKSPACE\\GamepadPlugin\\bin\\Release\\net481\\GamepadPlugin.pdb\" \"$WORKSPACE\\output\\\" /F /R /Y /I"
+				bat "xcopy \"$WORKSPACE\\GamepadPlugin\\bin\\Release\\net481\\SDL2-CS.dll\" \"$WORKSPACE\\output\\\" /F /R /Y /I"
+				
+				//  The native SDL2.dll (x86 like the GUI) belongs into the api-dlls folder of the plugin, which Lumos adds to the DLL search path
+				bat "xcopy \"$WORKSPACE\\GamepadPlugin\\Dependencies\\SDL2.dll\" \"$WORKSPACE\\output\\api-dlls\\\" /F /R /Y /I"
+				
+				dir('output') {
+					archiveArtifacts artifacts: '**/*.*'
+				}
+			}
+		}
+	}
+	post {
+		always {
+		    // Publish the log of the build process
+			recordIssues tool: msBuild()
+		}
+		success {
+			//  Run the post build processes only, if the build was a success because the the following step needs the output of the jobs so far
+			recordIssues tool: taskScanner(highTags:'FIXME', normalTags:'TODO', includePattern: '**/*.cs', IgnoreCase: true)
+		}
+	}
+}

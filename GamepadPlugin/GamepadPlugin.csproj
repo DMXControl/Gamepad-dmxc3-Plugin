@@ -14,6 +14,8 @@
 
 	<PropertyGroup>
 		<DMXCInstallDir>C:\Program Files (x86)\DMXControl3</DMXCInstallDir>
+		<!-- A local build of Lumos next to this repository wins over the installed version, the dep folder of the build server wins over both -->
+		<LocalLumosGUIDir>$(MSBuildProjectDirectory)\..\..\Lumos\LumosGUI\bin\Debug</LocalLumosGUIDir>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -21,23 +23,46 @@
 	</ItemGroup>
 	<ItemGroup>
 		<Reference Include="LumosControlsWPF">
-			<HintPath>$(DMXCInstallDir)\GUI\LumosControlsWPF.dll</HintPath>
+			<HintPath Condition="Exists('$(DMXCInstallDir)\GUI')">$(DMXCInstallDir)\GUI\LumosControlsWPF.dll</HintPath>
+			<HintPath Condition="Exists('$(LocalLumosGUIDir)')">$(LocalLumosGUIDir)\LumosControlsWPF.dll</HintPath>
+			<HintPath Condition="Exists('..\dep')">..\dep\LumosControlsWPF.dll</HintPath>
 		</Reference>
 		<Reference Include="LumosGUI">
-			<HintPath>$(DMXCInstallDir)\GUI\LumosGUI.exe</HintPath>
+			<HintPath Condition="Exists('$(DMXCInstallDir)\GUI')">$(DMXCInstallDir)\GUI\LumosGUI.exe</HintPath>
+			<HintPath Condition="Exists('$(LocalLumosGUIDir)')">$(LocalLumosGUIDir)\LumosGUI.exe</HintPath>
+			<HintPath Condition="Exists('..\dep')">..\dep\LumosGUI.exe</HintPath>
 		</Reference>
 		<Reference Include="LumosLIB">
-		  <HintPath>$(DMXCInstallDir)\GUI\LumosLIB.dll</HintPath>
+		  <HintPath Condition="Exists('$(DMXCInstallDir)\GUI')">$(DMXCInstallDir)\GUI\LumosLIB.dll</HintPath>
+		  <HintPath Condition="Exists('$(LocalLumosGUIDir)')">$(LocalLumosGUIDir)\LumosLIB.dll</HintPath>
+		  <HintPath Condition="Exists('..\dep')">..\dep\LumosLIB.dll</HintPath>
 		</Reference>
 		<Reference Include="LumosProtobuf">
-		  <HintPath>$(DMXCInstallDir)\GUI\LumosProtobuf.dll</HintPath>
+		  <HintPath Condition="Exists('$(DMXCInstallDir)\GUI')">$(DMXCInstallDir)\GUI\LumosProtobuf.dll</HintPath>
+		  <HintPath Condition="Exists('$(LocalLumosGUIDir)')">$(LocalLumosGUIDir)\LumosProtobuf.dll</HintPath>
+		  <HintPath Condition="Exists('..\dep')">..\dep\LumosProtobuf.dll</HintPath>
 		</Reference>
 		<Reference Include="LumosToolsLIB">
-			<HintPath>$(DMXCInstallDir)\GUI\LumosToolsLIB.dll</HintPath>
+			<HintPath Condition="Exists('$(DMXCInstallDir)\GUI')">$(DMXCInstallDir)\GUI\LumosToolsLIB.dll</HintPath>
+			<HintPath Condition="Exists('$(LocalLumosGUIDir)')">$(LocalLumosGUIDir)\LumosToolsLIB.dll</HintPath>
+			<HintPath Condition="Exists('..\dep')">..\dep\LumosToolsLIB.dll</HintPath>
 		</Reference>
 	</ItemGroup>
 
-	<Target Name="PostBuildDeploy" AfterTargets="Build">
+	<!-- With a local build of Lumos the plugin goes into its plugin folder, the native SDL2.dll into the api-dlls folder of the plugin -->
+	<Target Name="DeployToLocalLumos" AfterTargets="Build" Condition="!Exists('..\dep') And Exists('$(LocalLumosGUIDir)')">
+		<PropertyGroup>
+			<LocalPluginDir>$(LocalLumosGUIDir)\Plugins\Gamepad</LocalPluginDir>
+		</PropertyGroup>
+		<ItemGroup>
+			<LocalPluginFiles Include="$(TargetPath);$(TargetDir)$(TargetName).pdb;$(TargetDir)SDL2-CS.dll" />
+		</ItemGroup>
+		<MakeDir Directories="$(LocalPluginDir)\api-dlls" />
+		<Copy SourceFiles="@(LocalPluginFiles)" DestinationFolder="$(LocalPluginDir)" Condition="Exists('%(FullPath)')" />
+		<Copy SourceFiles="Dependencies\SDL2.dll" DestinationFolder="$(LocalPluginDir)\api-dlls" SkipUnchangedFiles="true" />
+	</Target>
+
+	<Target Name="PostBuildDeploy" AfterTargets="Build" Condition="!Exists('..\dep') And !Exists('$(LocalLumosGUIDir)') And Exists('$(DMXCInstallDir)\GUI')">
 		<!-- Basisverzeichnis -->
 		<PropertyGroup>
 			<PluginTargetDir>$(DMXCInstallDir)\GUI\Plugins\Gamepad</PluginTargetDir>
