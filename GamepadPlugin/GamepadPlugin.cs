@@ -1,4 +1,5 @@
-﻿using Lumos.GUI.Plugin;
+﻿using GamepadPlugin;
+using Lumos.GUI.Plugin;
 using Lumos.GUI.Run;
 using Lumos.GUI.Windows;
 using LumosGUIPluginTemplates.ProjectExplorer;
@@ -11,6 +12,8 @@ namespace LumosGUIPluginTemplates
     public class GamepadPlugin : GuiPluginBase
     {
         private static readonly ILumosLog Log = LumosLogger.getInstance(nameof(GamepadPlugin));
+
+        private GamepadNodeType _nodeType;
 
         // Important notice: If you want to add windows, please use WPF windows and not WinForms windows
         // as DMXControl 3 is currently transitioning to WPF.
@@ -25,6 +28,7 @@ namespace LumosGUIPluginTemplates
         {
             Log.Info("Initialize " + nameof(GamepadPlugin));
             PEManager.getInstance().registerProjectExplorerBranch(new PEBranchTemplate());
+            _nodeType = new GamepadNodeType(this, GamepadManager.Instance);
 
         }
 
@@ -40,12 +44,21 @@ namespace LumosGUIPluginTemplates
             
 
             SDL.SDL_JoystickEventState(SDL.SDL_ENABLE);
+            _nodeType.Register();
         }
 
 
         protected override void shutdownPlugin()
         {
             Log.Info("Shutdown " + nameof(GamepadPlugin));
+            _nodeType.Unregister();
+        }
+
+        protected override void DisposePlugin(bool disposing)
+        {
+            base.DisposePlugin(disposing);
+            if (disposing)
+                _nodeType?.Dispose();
         }
 
         public override void connectionEstablished()
