@@ -23,7 +23,7 @@ namespace LumosGUIPluginTemplates.ProjectExplorer
         private Random random = new Random();
 
         public PENodeTemplate(GamepadController controller)
-           : base(KnownIcons.COLOR)
+           : base(KnownIcons.GAME_CONTROLLER)
         {
             this.controller = controller;
 

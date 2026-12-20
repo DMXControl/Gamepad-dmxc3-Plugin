@@ -25,7 +25,7 @@ namespace LumosGUIPluginTemplates.ProjectExplorer
 
         public override ENodeSorting AllowedNodeSorting => ENodeSorting.BY_DISPLAYNAME;
 
-        public override string ImageKey => KnownIcons.SHUFFLE;
+        public override string ImageKey => KnownIcons.GAME_CONTROLLERS;
 
         public override IEnumerable<TextBlock> Description
         {
