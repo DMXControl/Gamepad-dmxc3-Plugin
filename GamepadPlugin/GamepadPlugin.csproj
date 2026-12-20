@@ -3,11 +3,6 @@
 		<TargetFramework>net481</TargetFramework>
 		<OutputType>Library</OutputType>
 		<GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-		<AssemblyTitle>LumosGUIPluginTemplates</AssemblyTitle>
-		<Product>LumosGUIPluginTemplates</Product>
-		<Copyright>Copyright © 2025</Copyright>
-		<AssemblyVersion>1.0.0.0</AssemblyVersion>
-		<FileVersion>1.0.0.0</FileVersion>
 		<LangVersion>9</LangVersion>
 		<UseWPF>true</UseWPF>
 	</PropertyGroup>
