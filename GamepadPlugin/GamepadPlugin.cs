@@ -45,12 +45,14 @@ namespace LumosGUIPluginTemplates
 
             SDL.SDL_JoystickEventState(SDL.SDL_ENABLE);
             _nodeType.Register();
+            GamepadManager.Instance.Start();
         }
 
 
         protected override void shutdownPlugin()
         {
             Log.Info("Shutdown " + nameof(GamepadPlugin));
+            GamepadManager.Instance.Stop();
             _nodeType.Unregister();
         }
 

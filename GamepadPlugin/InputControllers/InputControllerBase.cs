@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.ComponentModel;
-using System.Windows.Threading;
 
 namespace GamepadPlugin.InputControllers
 {
@@ -14,8 +13,6 @@ namespace GamepadPlugin.InputControllers
     {
         protected nint gameControllerPtr;
         private readonly int controllerIndex;
-        private int pollSpeed = 50;
-        private DispatcherTimer timer;
         protected bool closed = false;
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -42,28 +39,17 @@ namespace GamepadPlugin.InputControllers
 
         public double StickDriftCorrectionThreshold { get; set; } = 0.08;
 
-        public int PollSpeed
-        {
-            get => pollSpeed;
-            set
-            {
-                if (value != pollSpeed)
-                {
-                    pollSpeed = value;
-                    if (timer != null)
-                    {
-                        timer.Interval = TimeSpan.FromMilliseconds(pollSpeed);
-                    }
-                }
-            }
-        }
+        /// <summary>
+        /// The ID, which the SDL events of this controller carry. Unlike the <see cref="ControllerIndex"/> it doesn't change while the controller is connected.
+        /// </summary>
+        public int InstanceID { get; }
 
         protected InputControllerBase(int controllerIndex)
         {
             this.controllerIndex = controllerIndex;
 
             int joystickCount = SDL.SDL_NumJoysticks();
-            if (joystickCount < controllerIndex)
+            if (joystickCount <= controllerIndex)
             {
                 throw new Exception("No joysticks connected!");
             }
@@ -74,7 +60,7 @@ namespace GamepadPlugin.InputControllers
                 throw new Exception($"Could not open gamecontroller! SDL_Error: {SDL.SDL_GetError()}");
             }
             gameControllerPtr = gameController;
-            InitInDispatcherTimer();
+            InstanceID = SDL.SDL_JoystickInstanceID(SDL.SDL_GameControllerGetJoystick(gameController));
         }
 
         protected double NormalizeAxisValue(short value)
@@ -166,44 +152,36 @@ namespace GamepadPlugin.InputControllers
             SDL.SDL_GameControllerRumble(gameControllerPtr, lowFreq, highFreq, milliseconds);
         }
 
-        private void InitInDispatcherTimer()
+        /// <summary>
+        /// Handles an axis or button event of this controller. The <see cref="GamepadManager"/> polls the events of all controllers.
+        /// </summary>
+        internal void HandleEvent(SDL.SDL_Event ev)
         {
-            timer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(PollSpeed)
-            };
+            if (closed)
+                return;
 
-            timer.Tick += (sender, e) =>
+            switch (ev.type)
             {
-                if (closed)
-                {
-                    timer.Stop();
-                    return;
-                }
-                SDL.SDL_Event ev;
-                while (SDL.SDL_PollEvent(out ev) != 0)
-                {
-                    switch(ev.type)
-                    {
-                        case SDL.SDL_EventType.SDL_QUIT:
-                            closed = true;
-                            break;
-                        case SDL.SDL_EventType.SDL_CONTROLLERAXISMOTION:
-                            HandleAxisEvent(ev);
-                            break;
-                        case SDL.SDL_EventType.SDL_CONTROLLERBUTTONDOWN:
-                        case SDL.SDL_EventType.SDL_CONTROLLERBUTTONUP:
-                            ButtonStates.AddOrUpdate(ev.cbutton.button, ev.cbutton.state, (key, oldValue) => ev.cbutton.state);
-                            var args = new ButtonEventArgs(ev.cbutton.button, ev.cbutton.state);
-                            OnButton(args);
-                            ButtonEvent?.Invoke(this, args);
-                            break;
+                case SDL.SDL_EventType.SDL_CONTROLLERAXISMOTION:
+                    HandleAxisEvent(ev);
+                    break;
+                case SDL.SDL_EventType.SDL_CONTROLLERBUTTONDOWN:
+                case SDL.SDL_EventType.SDL_CONTROLLERBUTTONUP:
+                    ButtonStates.AddOrUpdate(ev.cbutton.button, ev.cbutton.state, (key, oldValue) => ev.cbutton.state);
+                    var args = new ButtonEventArgs(ev.cbutton.button, ev.cbutton.state);
+                    OnButton(args);
+                    ButtonEvent?.Invoke(this, args);
+                    break;
+            }
+        }
 
-                    }
-                }
+        /// <summary>
+        /// Called after each poll of the events, e.g. to move positions while a stick is pushed
+        /// </summary>
+        internal void Poll()
+        {
+            if (!closed)
                 OnPoll();
-            };
-            timer.Start();
         }
 
         protected void NotifyPropertyChanged(string propertyName)

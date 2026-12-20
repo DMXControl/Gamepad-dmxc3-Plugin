@@ -1,4 +1,5 @@
 ﻿using GamepadPlugin;
+using GamepadPlugin.InputControllers;
 using Lumos.GUI;
 using Lumos.GUI.Connection;
 using Lumos.GUI.Facade.GUISession;
@@ -20,7 +21,6 @@ namespace LumosGUIPluginTemplates.ProjectExplorer
         public PEBranchTemplate()
             : base("Gamepads", T._("Gamepads"))
         {
-            GamepadManager.Instance.GetAllControllers().ToList();
         }
 
         public override ENodeSorting AllowedNodeSorting => ENodeSorting.BY_DISPLAYNAME;
@@ -40,13 +40,23 @@ namespace LumosGUIPluginTemplates.ProjectExplorer
 
         public override async Task connectionClosing()
         {
+            GamepadManager.Instance.ControllerOpened -= Manager_ControllersChanged;
+            GamepadManager.Instance.ControllerClosed -= Manager_ControllersChanged;
             await base.connectionClosing();
         }
 
         public override async Task connectionEstablished()
         {
             await base.connectionEstablished();
+
+            // The list follows the gamepads, which are plugged in or out
+            GamepadManager.Instance.ControllerOpened -= Manager_ControllersChanged;
+            GamepadManager.Instance.ControllerClosed -= Manager_ControllersChanged;
+            GamepadManager.Instance.ControllerOpened += Manager_ControllersChanged;
+            GamepadManager.Instance.ControllerClosed += Manager_ControllersChanged;
         }
+
+        private void Manager_ControllersChanged(object sender, GamepadController controller) => RefreshControllersList();
 
         public override async Task loadProjectFromKernel()
         {
@@ -103,7 +113,7 @@ namespace LumosGUIPluginTemplates.ProjectExplorer
         private void RefreshControllersList()
         {
             base.ClearSubNodes();
-            foreach (var controller in GamepadManager.Instance.GetAllControllers())
+            foreach (var controller in GamepadManager.Instance.OpenAllControllers())
             {
                 base.AddSubNode(new PENodeTemplate(controller) { DisplayName = T._("Gamepad {0}", controller.ControllerIndex) });
             }

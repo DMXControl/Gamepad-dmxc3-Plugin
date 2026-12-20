@@ -122,15 +122,16 @@ namespace GamepadPlugin.InputControllers
             MoveAbsolutePoints();
         }
 
+        /// <summary>
+        /// Closes the controller. SDL itself keeps running for the other controllers.
+        /// </summary>
         public void Close()
         {
+            if (closed)
+                return;
+
             closed = true;
             SDL.SDL_GameControllerClose(gameControllerPtr);
-            SDL.SDL_Quit();
-            // Enable events for game controllers
-            //SDL.SDL_EventState(SDL.SDL_EventType.SDL_CONTROLLERAXISMOTION, SDL.SDL_DISABLE);
-            //SDL.SDL_EventState(SDL.SDL_EventType.SDL_CONTROLLERBUTTONDOWN, SDL.SDL_DISABLE);
-            //SDL.SDL_EventState(SDL.SDL_EventType.SDL_CONTROLLERBUTTONUP, SDL.SDL_DISABLE);
         }
 
         private static double Clamp(double value, double min, double max)
