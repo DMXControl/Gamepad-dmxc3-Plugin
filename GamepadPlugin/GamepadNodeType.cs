@@ -1,9 +1,9 @@
 ﻿using GamepadPlugin.InputControllers;
 using Lumos.GUI.Input.v2;
-using Lumos.GUI.Input.v2.PluginNodes;
 using Lumos.GUI.Plugin;
 using LumosLIB.Tools;
 using LumosProtobuf.Input;
+using org.dmxc.lumos.Kernel.Input.v2.PluginNodes;
 using org.dmxc.lumos.Kernel.PropertyType;
 using System;
 using System.Collections.Generic;
