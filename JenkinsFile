@@ -65,8 +65,8 @@ pipeline {
 				bat "xcopy \"$WORKSPACE\\GamepadPlugin\\bin\\Release\\net481\\GamepadPlugin.pdb\" \"$WORKSPACE\\output\\\" /F /R /Y /I"
 				bat "xcopy \"$WORKSPACE\\GamepadPlugin\\bin\\Release\\net481\\SDL2-CS.dll\" \"$WORKSPACE\\output\\\" /F /R /Y /I"
 				
-				//  The native SDL2.dll (x86 like the GUI) belongs into the api-dlls folder of the plugin, which Lumos adds to the DLL search path
-				bat "xcopy \"$WORKSPACE\\GamepadPlugin\\Dependencies\\SDL2.dll\" \"$WORKSPACE\\output\\api-dlls\\\" /F /R /Y /I"
+				//  The native SDL2.dll (x64 like the GUI) belongs into the api-dlls folder of the plugin, which Lumos adds to the DLL search path
+				bat "xcopy \"$WORKSPACE\\GamepadPlugin\\bin\\Release\\net481\\api-dlls\\SDL2.dll\" \"$WORKSPACE\\output\\api-dlls\\\" /F /R /Y /I"
 				
 				dir('output') {
 					archiveArtifacts artifacts: '**/*.*'

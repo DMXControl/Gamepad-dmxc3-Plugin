@@ -8,13 +8,19 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<DMXCInstallDir>C:\Program Files (x86)\DMXControl3</DMXCInstallDir>
+		<!-- Updated installations stay in the folder for 32 bit programs -->
+		<DMXCInstallDir>C:\Program Files\DMXControl3</DMXCInstallDir>
+		<DMXCInstallDir Condition="!Exists('$(DMXCInstallDir)')">C:\Program Files (x86)\DMXControl3</DMXCInstallDir>
 		<!-- A local build of Lumos next to this repository wins over the installed version, the dep folder of the build server wins over both -->
 		<LocalLumosGUIDir>$(MSBuildProjectDirectory)\..\..\Lumos\LumosGUI\bin\Debug</LocalLumosGUIDir>
 	</PropertyGroup>
 
 	<ItemGroup>
-	  <PackageReference Include="ppy.SDL2-CS" Version="1.0.82" />
+	  <PackageReference Include="ppy.SDL2-CS" Version="1.0.82" GeneratePathProperty="true" />
+	</ItemGroup>
+	<ItemGroup>
+		<!-- The GUI runs as 64 bit process only. The native SDL2.dll comes from the same package as its wrapper, so both always fit together -->
+		<None Include="$(Pkgppy_SDL2-CS)\runtimes\win-x64\native\SDL2.dll" Link="api-dlls\SDL2.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
 	</ItemGroup>
 	<ItemGroup>
 		<Reference Include="LumosControlsWPF">
@@ -54,7 +60,7 @@
 		</ItemGroup>
 		<MakeDir Directories="$(LocalPluginDir)\api-dlls" />
 		<Copy SourceFiles="@(LocalPluginFiles)" DestinationFolder="$(LocalPluginDir)" Condition="Exists('%(FullPath)')" />
-		<Copy SourceFiles="Dependencies\SDL2.dll" DestinationFolder="$(LocalPluginDir)\api-dlls" SkipUnchangedFiles="true" />
+		<Copy SourceFiles="$(TargetDir)api-dlls\SDL2.dll" DestinationFolder="$(LocalPluginDir)\api-dlls" SkipUnchangedFiles="true" />
 	</Target>
 
 	<Target Name="PostBuildDeploy" AfterTargets="Build" Condition="!Exists('..\dep') And !Exists('$(LocalLumosGUIDir)') And Exists('$(DMXCInstallDir)\GUI')">
@@ -74,7 +80,7 @@
 		<!-- Kopiere alle abhängigen DLLs -->
 		<ItemGroup>
 			<PluginDependencies Include="$(OutputPath)SDL*.dll" Exclude="$(TargetPath)" />
-			<PluginDependencies2 Include="$(OutputPath)/Dependencies/SDL*.dll" Exclude="$(TargetPath)" />
+			<PluginDependencies2 Include="$(OutputPath)api-dlls\SDL*.dll" Exclude="$(TargetPath)" />
 			<GamepadLib Include="$(OutputPath)Gamepad*.dll" />
 		</ItemGroup>
 		<Copy SourceFiles="@(PluginDependencies)" DestinationFolder="$(ApiDllTargetDir)" SkipUnchangedFiles="false" />

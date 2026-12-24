@@ -1,9 +1,13 @@
 ﻿$processName = "LumosGUI"
 $vsDteVersion = "17.0"  # Für Visual Studio 2022 → ggf. anpassen für andere Versionen
 
-$launcherPath = "C:\Program Files (x86)\DMXControl3\Launcher\DMXCLauncher.exe"
+# Updated installations stay in the folder for 32 bit programs
+$installDir = "C:\Program Files\DMXControl3"
+if (-not (Test-Path $installDir)) { $installDir = "C:\Program Files (x86)\DMXControl3" }
+
+$launcherPath = "$installDir\Launcher\DMXCLauncher.exe"
 $launcherArgs = "--fulldmxc"
-$workingDir = "C:\Program Files (x86)\DMXControl3\GUI\Plugins\api-dlls"
+$workingDir = "$installDir\GUI\Plugins\api-dlls"
 
 # Starte den Launcher asynchron mit spezifischem Arbeitsverzeichnis
 Start-Process -FilePath $launcherPath -ArgumentList $launcherArgs -WorkingDirectory $workingDir
