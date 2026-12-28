@@ -105,9 +105,9 @@ namespace GamepadPlugin
             Unregister();
         }
 
-        private PluginNodeTypeBuilder CreateBuilder()
+        private NodeTypeBuilder CreateBuilder()
         {
-            var builder = PluginNodeTypeBuilder.Create(_plugin, TYPE_ID, "Gamepad")
+            var builder = NodeTypeBuilder.Create(_plugin, TYPE_ID, "Gamepad")
                 .WithCategory(CATEGORY)
                 .WithDescription("The buttons, sticks and triggers of a gamepad. The absolute sticks move a position as long as the stick is pushed.");
 
