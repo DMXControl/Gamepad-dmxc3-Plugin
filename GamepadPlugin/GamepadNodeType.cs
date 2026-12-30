@@ -3,6 +3,7 @@ using Lumos.GUI.Input.v2;
 using Lumos.GUI.Plugin;
 using LumosLIB.Tools;
 using LumosProtobuf.Input;
+using org.dmxc.lumos.Kernel.Input.v2.Nodes;
 using org.dmxc.lumos.Kernel.Input.v2.PluginNodes;
 using org.dmxc.lumos.Kernel.PropertyType;
 using System;
@@ -184,7 +185,7 @@ namespace GamepadPlugin
         {
             var elements = _elementIDs
                 .OrderBy(entry => entry.Key.ControllerIndex)
-                .Select(entry => new PluginNodeElement(entry.Value, $"{entry.Key.Name} ({entry.Key.ControllerIndex + 1})", CATEGORY))
+                .Select(entry => new NodeElement(entry.Value, $"{entry.Key.Name} ({entry.Key.ControllerIndex + 1})", CATEGORY))
                 .ToList();
             _type?.SetElements(elements);
         }
